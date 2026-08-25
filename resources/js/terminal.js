@@ -1,12 +1,22 @@
-import { Terminal } from '@xterm/xterm';
-import '@xterm/xterm/css/xterm.css';
 import {
     MAX_TERMINAL_SESSION_SECONDS,
     TERMINAL_SESSION_DANGER_SECONDS,
     TERMINAL_SESSION_WARNING_SECONDS,
     formatTerminalSessionRemainingTime,
 } from './terminal-session-timer.js';
-import { FitAddon } from '@xterm/addon-fit';
+
+/**
+ * The terminal emulator is by far the heaviest dependency in the entry bundle
+ * but is only used on pages that render a terminal. Loading it on demand keeps
+ * it (and its stylesheet) off the critical path of every other page.
+ */
+function loadTerminalEmulator() {
+    return Promise.all([
+        import('@xterm/xterm'),
+        import('@xterm/addon-fit'),
+        import('@xterm/xterm/css/xterm.css'),
+    ]).then(([xterm, fit]) => ({ Terminal: xterm.Terminal, FitAddon: fit.FitAddon }));
+}
 
 const terminalDebugParameter = new URLSearchParams(window.location.search).get('terminal-debug');
 
@@ -163,6 +173,7 @@ export function initializeTerminalComponent() {
             message: '(connection closed)',
             term: null,
             fitAddon: null,
+            setupPromise: null,
             socket: null,
             commandBuffer: '',
             pendingWrites: 0,
@@ -281,7 +292,7 @@ export function initializeTerminalComponent() {
                 // Recover if a previous portal build left the terminal on <body>.
                 this.$nextTick(() => this.salvageStrayFullscreenNodes());
 
-                this.setupTerminal();
+                this.setupPromise = this.setupTerminal();
 
                 // Add a small delay for initial connection to ensure everything is ready
                 setTimeout(() => {
@@ -552,9 +563,13 @@ export function initializeTerminalComponent() {
                 }
             },
 
-            setupTerminal() {
+            async setupTerminal() {
                 const terminalElement = document.getElementById('terminal');
                 if (terminalElement) {
+                    const { Terminal, FitAddon } = await loadTerminalEmulator();
+                    if (this.term) {
+                        return;
+                    }
                     const isApplicationConsole = terminalElement.dataset.terminalStyle === 'application';
                     this.term = new Terminal({
                         cols: 80,
@@ -765,13 +780,19 @@ export function initializeTerminalComponent() {
                 }
             },
 
-            handleSocketMessage(event) {
+            async handleSocketMessage(event) {
                 // Handle pong responses
                 if (event.data === 'pong') {
                     this.heartbeatMissed = 0;
                     this.lastPingTime = Date.now();
                     this.resetPingTimeout();
                     return;
+                }
+
+                // The emulator loads on demand; make sure it is ready before
+                // handling messages that touch it (e.g. pty-ready).
+                if (!this.term && this.setupPromise) {
+                    await this.setupPromise;
                 }
 
                 if (!this.term?._initialized && event.data !== 'pty-ready') {

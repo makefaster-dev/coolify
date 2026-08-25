@@ -70,7 +70,52 @@
         <link rel="icon" href="{{ asset('coolify-logo.svg') }}" type="image/svg+xml" />
     @endenv
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    @vite(['resources/js/app.js', 'resources/css/app.css'])
+    @auth
+        @vite(['resources/js/app.js', 'resources/css/app.css'])
+    @else
+        {{-- Guests get a small inlined stylesheet so first paint does not block
+             on the full application bundle; the full bundle still loads
+             asynchronously to warm the cache for the first signed-in page. --}}
+        @vite(['resources/js/app.js'])
+        {{-- First-time visitors (no session cookie yet) get the guest styles
+             inlined so first paint needs no stylesheet request; returning
+             visitors get a cacheable link to the same small stylesheet, which
+             the idle warmer below has already primed. --}}
+        {{-- Cookie-key presence (not value): even an expired or undecryptable
+             session cookie marks a returning visitor with a likely-warm cache. --}}
+        @if (request()->cookies->has(config('session.cookie')))
+            <link rel="stylesheet" href="{{ Illuminate\Support\Facades\Vite::asset('resources/css/guest.css') }}"
+                data-navigate-track="reload" />
+        @else
+            <style>{!! Illuminate\Support\Facades\Vite::content('resources/css/guest.css') !!}</style>
+        @endif
+        {{-- Warm the full stylesheet after the page has loaded and the browser
+             is idle, so the first signed-in page finds it in the HTTP cache
+             without it ever competing with the guest page's critical path. --}}
+        <script data-navigate-once>
+            window.addEventListener('load', () => {
+                const warmStylesheets = () => {
+                    for (const href of @json([
+                        Illuminate\Support\Facades\Vite::asset('resources/css/guest.css'),
+                        Illuminate\Support\Facades\Vite::asset('resources/css/app.css'),
+                    ])) {
+                        if (document.querySelector(`link[href="${href}"]`)) {
+                            continue;
+                        }
+                        const link = document.createElement('link');
+                        link.rel = 'stylesheet';
+                        link.href = href;
+                        document.head.appendChild(link);
+                    }
+                };
+                if ('requestIdleCallback' in window) {
+                    requestIdleCallback(warmStylesheets, { timeout: 3000 });
+                } else {
+                    setTimeout(warmStylesheets, 1500);
+                }
+            });
+        </script>
+    @endauth
     <script>
         // Update theme-color meta tag (non-critical, can run async)
         const t = localStorage.theme || 'dark';
