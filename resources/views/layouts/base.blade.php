@@ -81,7 +81,9 @@
              inlined so first paint needs no stylesheet request; returning
              visitors get a cacheable link to the same small stylesheet, which
              the idle warmer below has already primed. --}}
-        @if (request()->hasCookie(config('session.cookie')))
+        {{-- Cookie-key presence (not value): even an expired or undecryptable
+             session cookie marks a returning visitor with a likely-warm cache. --}}
+        @if (request()->cookies->has(config('session.cookie')))
             <link rel="stylesheet" href="{{ Illuminate\Support\Facades\Vite::asset('resources/css/guest.css') }}"
                 data-navigate-track="reload" />
         @else
