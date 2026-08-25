@@ -1,0 +1,140 @@
+/*
+ * Design tokens shared by every stylesheet entry (the full app bundle and the
+ * standalone guest bundle). Extracted from app.css so both bundles agree on
+ * theme variables. Order inside this file matters: the base :root ladder
+ * comes first, then the .dark overrides, then the custom-theme overrides.
+ */
+
+@theme {
+    --font-sans: 'Geist Sans', Inter, sans-serif;
+    --font-mono: 'Geist Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --font-geist-sans: 'Geist Sans', Inter, sans-serif;
+    --font-logs: 'Geist Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+    --color-base: #101010;
+    --color-warning: #fcd452;
+    --color-warning-50: #fefce8;
+    --color-warning-100: #fef9c3;
+    --color-warning-200: #fef08a;
+    --color-warning-300: #fde047;
+    --color-warning-400: #fcd452;
+    --color-warning-500: #facc15;
+    --color-warning-600: #ca8a04;
+    --color-warning-700: #a16207;
+    --color-warning-800: #854d0e;
+    --color-warning-900: #713f12;
+    --color-success: #22C55E;
+    --color-error: #dc2626;
+    --color-coollabs-50: #f5f0ff;
+    --color-coollabs: #6b16ed;
+    --color-coollabs-100: #7317ff;
+    --color-coollabs-200: #5a12c7;
+    --color-coollabs-300: #4a0fa3;
+    --color-coolgray-100: #181818;
+    --color-coolgray-200: #202020;
+    --color-coolgray-300: #242424;
+    --color-coolgray-400: #282828;
+    --color-coolgray-500: #323232;
+
+    /* Graphite design language (ported from ref/frontend). Layered neutral
+       surfaces + translucent hairlines. See DESIGN.md. */
+    --color-app: #0c0c0d;
+    /* Canvas: neutral near-black (oklch), not pure black */
+    --color-panel: oklch(10% 0 0);
+    --color-surface: #161618;
+    --color-raised: #1c1c1e;
+    --color-selected: #26262a;
+    --color-fg: #f2f2f2;
+    --color-fg-dim: #b4b4b8;
+    --color-fg-faint: #6e6e74;
+    --color-accent: #6b16ed;
+    --color-accent-foreground: #ffffff;
+    --color-hairline: rgba(255, 255, 255, 0.08);
+    --color-nav-text: #525252;
+    --color-nav-muted: #666666;
+    --color-nav-active: #171717;
+    --color-log: #0d0d0d;
+
+    --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+/*
+* Coollabs layer-card settings surfaces.
+* Anatomy: root shell = elevated bg + hairline ring; the header is a compact
+* strip on the shell; the body is a nested rounded panel with base bg + fill
+* ring. Depth comes from the neutral oklch surface ladder below.
+* Deliberately unlayered plain CSS: the global element rules above (h3, h4,
+* section, label) and the .input/.button utilities would otherwise override
+* utility classes placed in the card markup.
+*/
+:root {
+    --coollabs-canvas: oklch(98.75% 0 0);
+    --coollabs-elevated: oklch(98% 0 0);
+    --coollabs-recessed: oklch(96% 0 0);
+    --coollabs-base: #ffffff;
+    --coollabs-fill: oklch(92.2% 0 0);
+    --coollabs-line: oklch(14.5% 0 0 / 0.1);
+    --coollabs-hairline: oklch(93.5% 0 0);
+    --coollabs-subtle: oklch(55.6% 0 0);
+}
+
+.dark {
+    --color-accent: #fcd452;
+    --coollabs-canvas: oklch(10% 0 0);
+    /* elevated (card shells/headers) and recessed (input fills) sit a touch
+       above the canvas so they read lighter than near-black */
+    --coollabs-elevated: oklch(15% 0 0);
+    --coollabs-recessed: oklch(20% 0 0);
+    --coollabs-base: oklch(17% 0 0);
+    --coollabs-fill: oklch(26.9% 0 0);
+    --coollabs-line: oklch(32% 0 0);
+    --coollabs-hairline: oklch(26.9% 0 0);
+    --coollabs-subtle: oklch(70.8% 0 0);
+    --color-nav-text: #a8a8b0;
+    --color-nav-muted: #7a7a84;
+    --color-nav-active: #f2f2f2;
+}
+
+/* Theme surfaces are derived from one brand color. Changing
+   --theme-base-color is enough to generate a complete dark surface ladder. */
+html[data-theme="custom"] {
+    --theme-base-color: #6b16ed;
+    --theme-bright-color: color-mix(in srgb, var(--theme-base-color) 85%, white);
+    --theme-scrollbar-thumb: color-mix(in srgb, var(--theme-bright-color) 70%, var(--theme-accent-foreground));
+    --theme-border-color: color-mix(in oklab, var(--theme-base-color) 42%, #52525b);
+    --theme-placeholder-color: color-mix(in srgb, white 20%, var(--theme-base-color));
+    --color-accent: var(--theme-bright-color);
+    --color-coollabs: var(--theme-bright-color);
+    --color-coollabs-100: color-mix(in oklab, var(--theme-bright-color) 88%, white);
+    --color-coollabs-200: color-mix(in oklab, var(--theme-bright-color) 88%, black);
+    --color-coollabs-300: color-mix(in oklab, var(--theme-bright-color) 72%, black);
+    /* Legacy dark-theme accent utilities use warning as the brand color. */
+    --color-warning: var(--theme-bright-color);
+    --color-accent-foreground: var(--theme-accent-foreground);
+    --color-app: color-mix(in oklab, var(--theme-base-color) 12%, #09090a);
+    --color-panel: color-mix(in oklab, var(--theme-base-color) 14%, #0c0c0d);
+    --color-surface: color-mix(in oklab, var(--theme-base-color) 18%, #101011);
+    --color-raised: color-mix(in oklab, var(--theme-base-color) 24%, #141416);
+    --color-selected: color-mix(in oklab, var(--theme-base-color) 32%, #18181a);
+    --color-coolgray-100: var(--color-surface);
+    --color-coolgray-200: var(--color-raised);
+    --color-coolgray-300: var(--color-selected);
+    --color-coolgray-400: color-mix(in oklab, var(--theme-base-color) 28%, #1b1b1e);
+    --color-coolgray-500: color-mix(in oklab, var(--theme-base-color) 32%, #202024);
+    --coollabs-canvas: var(--color-app);
+    --coollabs-elevated: var(--color-surface);
+    --coollabs-recessed: var(--color-raised);
+    --coollabs-base: color-mix(in oklab, var(--theme-base-color) 22%, #111112);
+    --color-content-surface: var(--coollabs-base);
+    --coollabs-fill: color-mix(in oklab, var(--theme-base-color) 32%, #18181a);
+    --coollabs-line: var(--theme-border-color);
+    --coollabs-hairline: color-mix(in srgb, var(--theme-border-color) 55%, var(--color-panel));
+    --color-nav-text: #e4dfea;
+    --color-nav-muted: #d8d2df;
+    --color-nav-active: #ffffff;
+    --color-log: color-mix(in oklab, var(--theme-base-color) 20%, #080809);
+    --color-log-toolbar: color-mix(in oklab, var(--theme-base-color) 26%, #101011);
+    --color-fg-dim: #e4dfea;
+    --color-fg-faint: #d8d2df;
+    --coollabs-subtle: #d8d2df;
+}
